@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#06152b">
+<title>J.A.R.V.I.S. — Personal Assistant</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:radial-gradient(circle at 50% 34%,#123d67 0,#07182e 38%,#020812 100%);color:#dff6ff;font-family:Arial,sans-serif;min-height:100vh;display:flex;justify-content:center}
+main{width:min(100%,520px);padding:22px 18px 32px;text-align:center}
+.brand{letter-spacing:7px;color:#70dfff;font-size:13px;margin-top:8px}
+h1{font-size:32px;letter-spacing:5px;margin:8px 0 4px;text-shadow:0 0 18px #25bfff}
+.sub{font-size:11px;letter-spacing:3px;color:#77a9c6}
+.clock{font-variant-numeric:tabular-nums;font-size:23px;margin:25px 0 18px;color:#b9edff}
+.core{width:218px;height:218px;border-radius:50%;margin:0 auto 20px;display:grid;place-items:center;position:relative;border:1px solid #3ed4ff;box-shadow:0 0 18px #1cbfff, inset 0 0 25px #1374a8}
+.core:before,.core:after{content:"";position:absolute;border-radius:50%;border:1px dashed #64dfff;inset:12px;animation:spin 18s linear infinite}
+.core:after{inset:28px;border-style:solid;opacity:.55;animation-direction:reverse;animation-duration:12s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.orb{width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e8ffff,#45d8ff 22%,#0876b8 58%,#04172d 75%);box-shadow:0 0 35px #25caff}
+.status{font-size:13px;letter-spacing:2px;color:#83ddff;margin:8px}
+.panel{background:#081d33cc;border:1px solid #1d7197;border-radius:15px;padding:15px;margin:16px 0;text-align:left}
+.label{font-size:10px;letter-spacing:2px;color:#6bbbd9;margin-bottom:8px}
+#reply{min-height:42px;line-height:1.5;font-size:15px}
+.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0}
+button{border:1px solid #3acbff;background:#0b3150;color:#e5faff;border-radius:25px;padding:13px 18px;font-size:14px;box-shadow:0 0 12px #0d6e9b55}
+button.primary{background:linear-gradient(135deg,#0879b7,#14b8d4);font-weight:bold}
+button:active{transform:scale(.97)}
+input{width:100%;background:#041426;border:1px solid #236b8e;border-radius:10px;color:#e8faff;padding:13px;font-size:15px}
+.note{font-size:11px;line-height:1.6;color:#8db4c8;text-align:center;margin-top:18px}
+</style>
+</head>
+<body><main>
+<div class="brand">PERSONAL AI SYSTEM</div>
+<h1>J.A.R.V.I.S.</h1>
+<div class="sub">JUST A RATHER VERY INTELLIGENT SYSTEM</div>
+<div class="clock" id="clock">--:--:--</div>
+<div class="core" aria-label="JARVIS interface"><div class="orb"></div></div>
+<div class="status" id="status">SYSTEM STANDBY</div>
+<div class="panel"><div class="label">JARVIS RESPONSE</div><div id="reply">नमस्कार। JARVIS सिस्टम तैयार है। मुझसे बात शुरू करने के लिए माइक्रोफोन दबाएँ।</div></div>
+<div class="controls">
+<button class="primary" id="listen">🎙 बोलकर बात करें</button>
+<button id="speak">🔊 आवाज़ जाँचें</button>
+<button id="stop">■ रोकें</button>
+</div>
+<div class="panel">
+<div class="label">TEXT COMMAND</div>
+<input id="command" placeholder="यहाँ अपना कमांड लिखें…">
+<div class="controls"><button id="send">कमांड भेजें</button></div>
+</div>
+<div class="note">यह शुरुआती इंटरफेस प्रोटोटाइप है। अभी इसमें सामान्य डेमो कमांड हैं; ChatGPT जैसा AI Brain और फोन-कंट्रोल अभी जोड़ा नहीं गया है। माइक्रोफोन सुविधा ब्राउज़र और अनुमति पर निर्भर करती है।</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function tick(){ $('clock').textContent=new Date().toLocaleTimeString('hi-IN');}
+tick();setInterval(tick,1000);
+let voices=[];
+function loadVoices(){voices=speechSynthesis.getVoices();}
+loadVoices();speechSynthesis.onvoiceschanged=loadVoices;
+function chooseVoice(){
+ const hindi=voices.filter(v=>/^hi/i.test(v.lang));
+ const english=voices.filter(v=>/^en/i.test(v.lang));
+ const pool=hindi.length?hindi:english;
+ return pool.find(v=>/male|man|david|ravi|hemant|madhur|google हिन्दी/i.test(v.name))||pool[0]||null;
+}
+function say(text){
+ if(!('speechSynthesis' in window)){ $('status').textContent='VOICE NOT SUPPORTED';return;}
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(text);const v=chooseVoice();
+ if(v)u.voice=v;
+ u.lang=v?v.lang:'hi-IN';u.rate=.88;u.pitch=.78;
+ u.onstart=()=> $('status').textContent='JARVIS SPEAKING';
+ u.onend=()=> $('status').textContent='SYSTEM STANDBY';
+ speechSynthesis.speak(u);
+}
+function respond(raw){
+ const q=raw.trim().toLowerCase();let answer;
+ if(!q)return;
+ if(q.includes('hello')||q.includes('नमस्ते')||q.includes('हेलो')) answer='नमस्कार। मैं JARVIS हूँ। बताइए, मैं आपकी क्या सहायता कर सकता हूँ?';
+ else if(q.includes('time')||q.includes('समय')||q.includes('टाइम')) answer='अभी समय है '+new Date().toLocaleTimeString('hi-IN');
+ else if(q.includes('date')||q.includes('तारीख')) answer='आज की तारीख है '+new Date().toLocaleDateString('hi-IN');
+ else if(q.includes('your name')||q.includes('नाम')) answer='मेरा नाम JARVIS है। मैं आपका व्यक्तिगत डिजिटल सहायक हूँ।';
+ else answer='आपका कमांड मिला: '+raw+'. यह अभी डेमो संस्करण है। AI Brain जोड़ने के बाद मैं सामान्य सवालों के जवाब भी दे सकूँगा।';
+ $('reply').textContent=answer;say(answer);
+}
+$('speak').onclick=()=>say('नमस्कार। मैं JARVIS हूँ। मेरा सिस्टम तैयार है।');
+$('stop').onclick=()=>{speechSynthesis.cancel();$('status').textContent='SYSTEM STANDBY';};
+$('send').onclick=()=>{respond($('command').value);$('command').value='';};
+$('command').addEventListener('keydown',e=>{if(e.key==='Enter')$('send').click();});
+$('listen').onclick=()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){$('status').textContent='VOICE INPUT NOT SUPPORTED';$('reply').textContent='इस ब्राउज़र में वॉइस पहचान उपलब्ध नहीं है। Chrome में खोलकर देखें या टेक्स्ट कमांड इस्तेमाल करें।';return;}
+ const r=new SR();r.lang='hi-IN';r.interimResults=false;r.maxAlternatives=1;
+ r.onstart=()=>{$('status').textContent='LISTENING…';$('reply').textContent='मैं सुन रहा हूँ…';};
+ r.onresult=e=>respond(e.results[0][0].transcript);
+ r.onerror=e=>{$('status').textContent='MICROPHONE ERROR';$('reply').textContent='माइक्रोफोन काम नहीं कर पाया ('+e.error+')। ब्राउज़र की अनुमति जाँचें।';};
+ r.onend=()=>{if($('status').textContent==='LISTENING…')$('status').textContent='SYSTEM STANDBY';};
+ try{r.start();}catch(e){$('status').textContent='PLEASE TRY AGAIN';}
+};
+</script></body></html>
